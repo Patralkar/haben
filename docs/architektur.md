@@ -70,7 +70,7 @@ Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-
 
 **Länderpaket:** `apps/web/src/lib/land.ts` registriert die Landesvorgaben. Haben verwendet `LAND_DE` aus `packages/core/src/laenderpaket.ts`. Ein Fork wie [Haben AT](https://github.com/Speicherstadt/haben-at) kann einzelne Felder von `Land` durch sein Länderpaket ersetzen.
 
-- `inland` bestimmt die Inlandserkennung für Ausgangsbelege und Shop-Kontakte, die Vorgabe neuer Kontakte und Lieferanschriften sowie das Ausstellerland neuer Belege und Briefe. Die Importpfade übernehmen ihre Länderangaben nach den Regeln des Quellformats. Der SQL-Default `DE` für `contacts.land` gilt bei direkten Inserts ohne Land.
+- `inland` bestimmt die Inlandserkennung für Ausgangsbelege und Shop-Kontakte, die Vorgabe neuer Kontakte und Lieferanschriften sowie das Ausstellerland neuer Belege. Briefe zu festgeschriebenen Belegen behalten deren Ausstellerland. Die Importpfade übernehmen ihre Länderangaben nach den Regeln des Quellformats. Der SQL-Default `DE` für `contacts.land` gilt bei direkten Inserts ohne Land.
 - `firmenPlz` prüft die Firmenanschrift und die abweichende Postanschrift. Bei `eigeneUstId` prüft der Server das Format, das Formular prüft zusätzlich nach der Landesregel und formatiert die Eingabe.
 - `kilometergeld` liefert die Vorgaben für Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)).
 

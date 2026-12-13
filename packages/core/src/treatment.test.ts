@@ -54,6 +54,13 @@ describe("treatmentIssues", () => {
     ]);
   });
 
+  it("sperrt Reverse Charge bei einem Kunden im übergebenen Inland", () => {
+    const angaben = { rates: [0], sellerUstId: "DE123456789", buyerUstId: "NL123456789B01", buyerCountry: "NL" };
+    expect(treatmentIssues("reverse_charge", angaben)).toEqual([]);
+    expect(treatmentIssues("reverse_charge", angaben, "DE")).toEqual([]);
+    expect(treatmentIssues("reverse_charge", angaben, "NL")).toEqual(["Reverse Charge gilt nur für Kunden im EU-Ausland"]);
+  });
+
   // #1433: Die Leistung geht mit Art S in die ZM; was ERiC dort abweist oder der Aufbau des Landes nicht hergibt, sperrt schon
   // das Festschreiben, solange sich die Nummer noch berichtigen lässt
   it("Reverse Charge nur mit einer USt-IdNr. im Aufbau des Landes und nach den Regeln der ZM (#1433)", () => {

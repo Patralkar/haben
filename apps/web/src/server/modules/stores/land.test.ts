@@ -117,7 +117,7 @@ describe.skipIf(!testDatabaseUrl)("Installation mit abweichenden Ländervorgaben
     expect(final.seller?.land).toBe("NL");
     const { withCurrentSeller } = await import("../rechnungen/invoice-document.ts");
     const damals = { ...final.seller!, land: "DE" };
-    expect(withCurrentSeller(damals, await firma.loadCompany()).land).toBe("NL");
+    expect(withCurrentSeller(damals, await firma.loadCompany()).land).toBe("DE");
     expect(damals.land).toBe("DE");
 
     await api.updateContactHandler(anfrage({ name: "Store mit geändertem Namen" }, { id: fr!.id }));

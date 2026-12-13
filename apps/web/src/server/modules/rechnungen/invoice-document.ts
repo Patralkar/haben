@@ -82,8 +82,8 @@ function sellerLegalInfo(company: Company): Pick<Seller, "legalInfo"> {
 
 /**
  * Absender eines festgeschriebenen Belegs in einem neuen Brief (Mahnung, Auftragsbestätigung, Lieferschein): Name,
- * Anschrift samt Land, Pflichtangaben und WEEE-Reg.-Nr. von heute, denn ein neuer Brief braucht sie auch dann, wenn der Beleg älter ist als die
- * Angaben. Bankverbindung und Steuernummer bleiben wie auf dem Beleg.
+ * Anschrift, Pflichtangaben und WEEE-Reg.-Nr. von heute. Ausstellerland, Bankverbindung und Steuernummer bleiben wie auf
+ * dem Beleg.
  */
 export function withCurrentSeller(seller: Seller, company: Company): Seller {
   // Der Zusatz vom Festschreiben gehört zur alten Anschrift und fällt mit ihr weg (#923)
@@ -94,7 +94,6 @@ export function withCurrentSeller(seller: Seller, company: Company): Seller {
     ...rest,
     name: company.name,
     ...postanschrift(company),
-    land: land.inland,
     ...kontoinhaber,
     ...sellerLegalInfo(company),
     ...(company.weeeNummer ? { weeeNummer: company.weeeNummer } : {}),
