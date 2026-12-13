@@ -1,4 +1,4 @@
-import { treatmentIssues } from "@haben/core";
+import { LAND_DE, treatmentIssues } from "@haben/core";
 import { COUNTRY_CODES, CURRENCY_CODES, UNIT_CODES } from "@speicherstadt/einvoice/code-lists";
 import { unitCodeOf } from "./einheit-code.ts";
 import { isCreditNote, paidInvoicePayment } from "./format.ts";
@@ -10,7 +10,7 @@ const blank = (value: string | undefined) => !value?.trim();
  * Fehlende Angaben für das gewählte Format, als deutsche Meldungen.
  * Leer heißt: PDF und XML lassen sich erzeugen.
  */
-export function validateForFormat(doc: InvoiceDocument): string[] {
+export function validateForFormat(doc: InvoiceDocument, inland = LAND_DE.inland): string[] {
   const { seller, buyer } = doc;
   const problems: string[] = [];
   const xrechnung = doc.format !== "zugferd";
@@ -45,16 +45,20 @@ export function validateForFormat(doc: InvoiceDocument): string[] {
   }
   if (isCreditNote(doc) && !doc.corrects) problems.push("Bezug zur ursprünglichen Rechnung fehlt");
   problems.push(
-    ...treatmentIssues(doc.taxTreatment ?? "regulaer", {
-      rates: doc.lines.map((l) => l.taxRate),
-      sellerUstId: seller.ustId,
-      buyerUstId: buyer.ustId,
-      buyerCountry: buyer.land,
-      buyerPostalCode: buyer.plz,
-      foreignPlace: doc.foreignPlace,
-      exemptionReason: doc.exemptionReason,
-      correctsInvoice: isCreditNote(doc),
-    }),
+    ...treatmentIssues(
+      doc.taxTreatment ?? "regulaer",
+      {
+        rates: doc.lines.map((l) => l.taxRate),
+        sellerUstId: seller.ustId,
+        buyerUstId: buyer.ustId,
+        buyerCountry: buyer.land,
+        buyerPostalCode: buyer.plz,
+        foreignPlace: doc.foreignPlace,
+        exemptionReason: doc.exemptionReason,
+        correctsInvoice: isCreditNote(doc),
+      },
+      inland,
+    ),
   );
 
   problems.push(...supportingDocumentIssues(doc));

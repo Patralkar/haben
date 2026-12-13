@@ -1,4 +1,5 @@
 import { notFound } from "@tanstack/react-router";
+import { land } from "../../lib/land.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
@@ -51,7 +52,7 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       ...note,
       lieferanschriften: contact?.contact.lieferanschriften ?? [],
       // Land des Kontakts eines freien Entwurfs (#390), für den Hinweis an der Lieferanschrift
-      kundenLand: contact?.contact.land ?? "DE",
+      kundenLand: contact?.contact.land ?? land.inland,
       frei: note.status === "draft" && !note.confirmation ? await freiAuswahl() : null,
     };
   });

@@ -14,8 +14,8 @@ export { toEInvoiceData } from "./daten.ts";
  * zugferd: pdf ist das PDF/A-3 mit eingebettetem factur-x.xml, xml das CII daraus.
  * xrechnung-*: xml ist die Rechnung, pdf die Sichtkopie.
  */
-export async function buildEInvoice(doc: InvoiceDocument): Promise<{ xml: string; pdf: Uint8Array }> {
-  const problems = validateForFormat(doc);
+export async function buildEInvoice(doc: InvoiceDocument, inland?: string): Promise<{ xml: string; pdf: Uint8Array }> {
+  const problems = validateForFormat(doc, inland);
   if (problems.length > 0) {
     throw new Error(`Rechnung ${doc.number} unvollständig: ${problems.join("; ")}`);
   }

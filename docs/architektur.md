@@ -68,7 +68,13 @@ Hier steht, wofür jedes Paket und jedes Modul zuständig ist und wo seine Grenz
 
 Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-security`, `@speicherstadt/auth-baseline` (Mindestwerte der Anmeldung), `@speicherstadt/mail` (TLS-Pflicht für SMTP und IMAP) und `@speicherstadt/mcp` (MCP-Endpunkt mit `Origin`-Prüfung).
 
-**Länderpaket:** Ein Fork für ein anderes Land (wie [Haben AT](https://github.com/Speicherstadt/haben-at)) ersetzt deutsche Regeln an genau einer Stelle: `apps/web/src/lib/land.ts` exportiert `land: Land` (Typ `Land` und Standard `LAND_DE` in `packages/core/src/laenderpaket.ts`). In Haben entspricht `land` dem Standard `LAND_DE`; der Fork überschreibt dort die gewünschten Felder über `{ ...LAND_DE, ... }` aus seinem Länderpaket. Bisher geht das für das Kilometergeld der Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)); jede weitere Nahtstelle kommt als Feld in `Land` dazu.
+**Länderpaket:** `apps/web/src/lib/land.ts` registriert die Landesvorgaben. Haben verwendet `LAND_DE` aus `packages/core/src/laenderpaket.ts`. Ein Fork wie [Haben AT](https://github.com/Speicherstadt/haben-at) kann einzelne Felder von `Land` durch sein Länderpaket ersetzen.
+
+- `inland` bestimmt die Inlandserkennung für Ausgangsbelege und Shop-Kontakte, die Vorgabe neuer Kontakte und Lieferanschriften sowie das Ausstellerland neuer Belege und Briefe. Die Importpfade übernehmen ihre Länderangaben nach den Regeln des Quellformats. Der SQL-Default `DE` für `contacts.land` gilt bei direkten Inserts ohne Land.
+- `firmenPlz` prüft die Firmenanschrift und die abweichende Postanschrift. Bei `eigeneUstId` prüft der Server das Format, das Formular prüft zusätzlich nach der Landesregel und formatiert die Eingabe.
+- `kilometergeld` liefert die Vorgaben für Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)).
+
+Die Kunden-UID-Prüfung bei Reverse Charge und innergemeinschaftlichen Lieferungen folgt den deutschen ZM-Regeln. Die Einordnung für den Gesamtumsatz nach § 19 UStG und die Bauleistung nach § 13b UStG folgen deutschem Recht.
 
 ### apps/elster-helfer
 

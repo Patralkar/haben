@@ -10,6 +10,7 @@ import {
   usesCustomerNumber,
   type InvoiceTotals,
 } from "@haben/core";
+import { land } from "../../../lib/land.ts";
 import type { Buyer, DirectDebit, InvoiceDocument, InvoiceFormat, Seller } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
@@ -50,7 +51,7 @@ export function sellerFrom(company: Company, bank: SellerBank | null = null): Se
   return {
     name: company.name,
     ...postanschrift(company),
-    land: "DE",
+    land: land.inland,
     email: company.email,
     ...(company.telefon ? { telefon: company.telefon } : {}),
     ...(company.steuernummer ? { steuernummer: company.steuernummer } : {}),
@@ -81,7 +82,7 @@ function sellerLegalInfo(company: Company): Pick<Seller, "legalInfo"> {
 
 /**
  * Absender eines festgeschriebenen Belegs in einem neuen Brief (Mahnung, Auftragsbestätigung, Lieferschein): Name,
- * Anschrift, Pflichtangaben und WEEE-Reg.-Nr. von heute, denn ein neuer Brief braucht sie auch dann, wenn der Beleg älter ist als die
+ * Anschrift samt Land, Pflichtangaben und WEEE-Reg.-Nr. von heute, denn ein neuer Brief braucht sie auch dann, wenn der Beleg älter ist als die
  * Angaben. Bankverbindung und Steuernummer bleiben wie auf dem Beleg.
  */
 export function withCurrentSeller(seller: Seller, company: Company): Seller {
@@ -93,6 +94,7 @@ export function withCurrentSeller(seller: Seller, company: Company): Seller {
     ...rest,
     name: company.name,
     ...postanschrift(company),
+    land: land.inland,
     ...kontoinhaber,
     ...sellerLegalInfo(company),
     ...(company.weeeNummer ? { weeeNummer: company.weeeNummer } : {}),

@@ -1,4 +1,5 @@
 import { buildEInvoice } from "@haben/dokumente";
+import { land } from "../../../lib/land.ts";
 import type { schema, Tx } from "../../db/index.ts";
 import type { openBooks } from "../buchhaltung/index.ts";
 import { loadLetterhead, loadUnitCodes, withCustomLayout } from "../stammdaten/index.ts";
@@ -52,7 +53,7 @@ export async function renderFinal(
   const timesheet = await renderTimesheet(tx, invoice.id, doc, letterhead);
   const supportingDocuments = invoice.attachmentsInEInvoice ? await eRechnungUnterlagen(tx, invoice.id, timesheet) : [];
   const rendered = await withCustomLayout("rechnung", letterhead, (lh) =>
-    buildEInvoice({ ...doc, ...lh, ...(supportingDocuments.length > 0 ? { supportingDocuments } : {}) }),
+    buildEInvoice({ ...doc, ...lh, ...(supportingDocuments.length > 0 ? { supportingDocuments } : {}) }, land.inland),
   );
   const zuGross = eRechnungZuGross(Buffer.byteLength(rendered.xml, "utf8"));
   if (zuGross) throw new InvoiceError(zuGross);

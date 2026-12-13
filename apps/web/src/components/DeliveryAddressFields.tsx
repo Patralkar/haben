@@ -1,4 +1,5 @@
 import { landName, plzProblem } from "@haben/core";
+import { land } from "../lib/land.ts";
 import { useId } from "react";
 import { lieferVorgabe } from "../lib/invoice.ts";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
@@ -38,7 +39,7 @@ export function anschriftWerte(address: Partial<AnschriftWerte> | null | undefin
     strasse: address?.strasse ?? "",
     plz: address?.plz ?? "",
     ort: address?.ort ?? "",
-    land: address?.land ?? "DE",
+    land: address?.land ?? land.inland,
   };
 }
 

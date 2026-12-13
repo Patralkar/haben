@@ -1,5 +1,6 @@
 import { inEuVatArea, type TaxTreatment } from "./treatment.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
+import { LAND_DE } from "./laenderpaket.ts";
 import { vatTerritory } from "./vat-territories.ts";
 
 /**
@@ -23,6 +24,7 @@ export function outgoingTaxIssues(
   details: OutgoingTaxDetails | null | undefined,
   kleinunternehmer: boolean,
   kleinunternehmerAmLeistungstag?: boolean,
+  inland = LAND_DE.inland,
 ): string[] {
   if (treatment === "nicht_steuerbar") {
     return details?.assetDisposal
@@ -40,9 +42,9 @@ export function outgoingTaxIssues(
   const place = details?.foreignPlace;
   // Nur der ausdrücklich erfasste tatsächliche Ort zählt hier, niemals die Anschrift des Kunden.
   const territory = vatTerritory(place?.country, place?.postalCode);
-  const euForeignPlace = place && place.country !== "DE" && inEuVatArea(place.country) && !territory;
+  const euForeignPlace = place && place.country !== inland && inEuVatArea(place.country) && !territory;
   const foreignConfirmed = Boolean(
-    place && /^[A-Z]{2}$/.test(place.country) && (place.country !== "DE" || (treatment === "drittland" && territory)) && place.noForeignVat,
+    place && /^[A-Z]{2}$/.test(place.country) && (place.country !== inland || (treatment === "drittland" && territory)) && place.noForeignVat,
   );
   if (place && ((treatment === "reverse_charge" && !euForeignPlace) || (treatment === "drittland" && inEuVatArea(place.country) && !territory))) {
     issues.push("Der tatsächliche Leistungsort passt nicht zur gewählten EU-/Drittland-Behandlung");

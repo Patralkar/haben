@@ -1,4 +1,5 @@
 import { outgoingTaxIssues, section4Note, TAX_TREATMENTS, vatTerritory, VORSTEUER_BEFREIUNGEN, type OutgoingTaxDetails, type TaxTreatment } from "@haben/core";
+import { land } from "../lib/land.ts";
 import { useId } from "react";
 import { Select, type SelectGroup } from "./Select.tsx";
 import { Field } from "./Field.tsx";
@@ -65,7 +66,7 @@ const allowed = (value: TaxTreatment, kleinunternehmer: boolean, amLeistungstag?
  * (outgoingTaxIssues), damit Grund in der Liste und Fehler unter dem Feld nicht auseinanderlaufen; passt sie, undefined
  */
 export function exclusionReason(value: TaxTreatment, kleinunternehmer: boolean, amLeistungstag?: boolean): string | undefined {
-  return allowed(value, kleinunternehmer, amLeistungstag) ? undefined : outgoingTaxIssues(value, null, kleinunternehmer, amLeistungstag)[0];
+  return allowed(value, kleinunternehmer, amLeistungstag) ? undefined : outgoingTaxIssues(value, null, kleinunternehmer, amLeistungstag, land.inland)[0];
 }
 
 /**
@@ -131,7 +132,7 @@ export function OutgoingTaxFields(props: TaxFieldsProps) {
         : null;
   const exempt = treatment === "steuerfrei" || treatment === "steuerfrei_vorsteuer";
   const foreign = treatment === "reverse_charge" || treatment === "drittland" || treatment === "eu_sonstige";
-  const problems = disabled ? [] : outgoingTaxIssues(treatment, details, kleinunternehmer, kleinunternehmerAmLeistungstag);
+  const problems = disabled ? [] : outgoingTaxIssues(treatment, details, kleinunternehmer, kleinunternehmerAmLeistungstag, land.inland);
   // Passt die Behandlung nicht zur Firma (alter Entwurf), zeigt das schon das geschlossene Feld: als Fehler direkt darunter
   const fieldError = error ?? (disabled ? undefined : exclusionReason(treatment, kleinunternehmer, kleinunternehmerAmLeistungstag));
   const update = (patch: Partial<OutgoingTaxDetails>) => onDetailsChange({ ...values, ...patch });

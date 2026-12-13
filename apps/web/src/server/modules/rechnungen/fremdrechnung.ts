@@ -9,6 +9,7 @@ import {
   treatmentIssues,
   type TaxTreatment,
 } from "@haben/core";
+import { land } from "../../../lib/land.ts";
 import { readEInvoice, type IncomingInvoice } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -127,16 +128,21 @@ async function assertAdoptable(
         leistungsdatum({ belegdatum: input.issueDate, leistungVon: input.serviceFrom, leistungBis: input.serviceTo }),
         tx,
       ),
+      land.inland,
     ),
-    ...treatmentIssues(input.taxTreatment, {
-      rates: totals.taxes.map((t) => t.rate),
-      sellerUstId: company.ustId,
-      buyerUstId: contact.ustId,
-      buyerCountry: contact.land,
-      buyerPostalCode: contact.plz,
-      foreignPlace: input.taxDetails?.foreignPlace,
-      exemptionReason: input.exemptionReason,
-    }),
+    ...treatmentIssues(
+      input.taxTreatment,
+      {
+        rates: totals.taxes.map((t) => t.rate),
+        sellerUstId: company.ustId,
+        buyerUstId: contact.ustId,
+        buyerCountry: contact.land,
+        buyerPostalCode: contact.plz,
+        foreignPlace: input.taxDetails?.foreignPlace,
+        exemptionReason: input.exemptionReason,
+      },
+      land.inland,
+    ),
   ];
   if (issues.length > 0) throw new InvoiceError(`Noch nicht bereit: ${issues.join(", ")}.`);
   await pruefeUmsatzgrenze(

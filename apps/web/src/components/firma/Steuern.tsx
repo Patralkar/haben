@@ -1,4 +1,5 @@
 import { RECHTSFORM_KEYS, RECHTSFORMEN, isKapitalgesellschaft, isEinzelunternehmen, rechtsformBuchungsgleich, type Rechtsform } from "@haben/core";
+import { land } from "../../lib/land.ts";
 import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { datumFehler } from "../../lib/use-submit-check.ts";
@@ -107,7 +108,7 @@ export function Steuern({
               // Wie bei der Steuernummer: formatieren beim Tippen am Ende und beim Verlassen
               onChange={(e) => ustId.onWert(e.target.value, { formatieren: e.target.selectionStart === e.target.value.length, verlassen: false })}
               onBlur={(e) => ustId.onWert(e.target.value, { formatieren: true, verlassen: true })}
-              placeholder="DE123456789"
+              placeholder={land.eigeneUstId.beispiel}
               className="mono"
               spellCheck={false}
               autoCapitalize="off"
