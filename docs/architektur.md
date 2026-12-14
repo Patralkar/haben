@@ -70,7 +70,7 @@ Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-
 
 **Länderpaket:** `apps/web/src/lib/land.ts` exportiert die Landesvorgaben als `land: Land`. Haben registriert `LAND_DE` aus `packages/core/src/laenderpaket.ts`. Ein Fork kann dort einzelne Felder überschreiben. Die österreichischen Werte und Steuerregeln gehören in [Haben AT](https://github.com/Speicherstadt/haben-at).
 
-- `inland` ist der großgeschriebene zweistellige Ländercode der Installation (ISO 3166-1, in Haben `DE`). Die Prüfungen für Ausgangsbelege vergleichen ihn mit dem ausdrücklich angegebenen Leistungsort und in eigenen Prüfungen mit dem Land der Kundenanschrift. Shop-Kontaktauswahl und Shop-Entwürfe vergleichen damit das Kontaktland. Die Regeln für umsatzsteuerliche Sondergebiete gelten weiterhin.
+- `inland` ist der großgeschriebene zweistellige Ländercode der Installation ([ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html), in Haben `DE`). Die Prüfungen für Ausgangsbelege vergleichen ihn mit dem ausdrücklich angegebenen Leistungsort und in eigenen Prüfungen mit dem Land der Kundenanschrift. Shop-Kontaktauswahl und Shop-Entwürfe vergleichen damit das Kontaktland. Die Regeln für umsatzsteuerliche Sondergebiete gelten weiterhin.
 - Das Installationsland ist die Vorgabe im Kontaktformular, bei neuen REST-Kontakten ohne Land und bei neuen freien Lieferanschriften. Ausdrücklich erfasste Länder bleiben erhalten.
 - Bei freien Lieferscheinen liefert die gemeinsame Kontaktabfrage die gespeicherten Länder und Lieferanschriften für die Auswahl. Die Entwurfsdetails liefern diese Angaben auch für den bereits gewählten, archivierten Kunden. Fehlt im Detail oder Editor das Kontaktland, gilt das Installationsland.
 - Die Importpfade folgen den Regeln des Quellformats. Bei direkten Inserts ohne `contacts.land` gilt der SQL-Default `DE`.
@@ -78,7 +78,7 @@ Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-
 - `firmenPlz` liefert die Regel für die Postleitzahl der Firmenanschrift und der abweichenden Postanschrift. `eigeneUstId` liefert das Format für den Server sowie Formatierung, Beispiel und Eingabeprüfung für das Formular. Die deutsche Prüfzifferprüfung im Formular und der Bestandsschutz für unveränderte Eingaben sind unter [Firmendaten](einrichtung.md#firmendaten) beschrieben.
 - `kilometergeld` liefert die Vorgaben für Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)).
 
-Außerhalb von `Land` bleiben die Prüfung der Kunden-USt-IdNr. für Reverse Charge und innergemeinschaftliche Lieferungen nach den deutschen Regeln zur Zusammenfassenden Meldung (§ 18a Abs. 7 UStG), die Einordnung zum Gesamtumsatz (§ 19 Abs. 2 UStG) und die Behandlung von Bauleistungen (§ 13b Abs. 2 Nr. 4 und Abs. 5 UStG).
+Außerhalb von `Land` bleiben die Prüfung der Kunden-USt-IdNr. für Reverse Charge und innergemeinschaftliche Lieferungen nach den deutschen Regeln zur Zusammenfassenden Meldung ([§ 18a Abs. 7 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18a.html)), die Einordnung zum Gesamtumsatz ([§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)) und die Behandlung von Bauleistungen ([§ 13b Abs. 2 Nr. 4 und Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)).
 
 ### apps/elster-helfer
 
