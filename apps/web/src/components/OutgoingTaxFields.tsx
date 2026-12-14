@@ -150,6 +150,7 @@ export function OutgoingTaxFields(props: TaxFieldsProps) {
       <Field
         label="Umsatzsteuer"
         hint={treatmentHint(treatment, kleinunternehmer, kleinunternehmerAmLeistungstag)}
+        announceHint
         error={fieldError}
         describedBy={describedBy}
       >
