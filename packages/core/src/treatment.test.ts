@@ -90,6 +90,13 @@ describe("treatmentIssues", () => {
     expect(treatmentIssues("ig_lieferung", { rates: [0], sellerUstId: "DE123456789", buyerUstId: "FR40303265045", buyerCountry: "MC" })).toEqual([]);
   });
 
+  it("sperrt die innergemeinschaftliche Lieferung bei einem Kunden im übergebenen Inland", () => {
+    const angaben = { rates: [0], sellerUstId: "DE123456789", buyerUstId: "NL123456789B01", buyerCountry: "NL" };
+    expect(treatmentIssues("ig_lieferung", angaben)).toEqual([]);
+    expect(treatmentIssues("ig_lieferung", angaben, "DE")).toEqual([]);
+    expect(treatmentIssues("ig_lieferung", angaben, "NL")).toEqual(["Innergemeinschaftliche Lieferung nur an Kunden in einem anderen EU-Mitgliedstaat"]);
+  });
+
   it("innergemeinschaftliche Lieferung nur mit einer USt-IdNr. im Aufbau des Landes (#1413)", () => {
     expect(treatmentIssues("ig_lieferung", { rates: [0], sellerUstId: "DE123456789", buyerUstId: "ATU1234", buyerCountry: "AT" })).toEqual([
       "ATU1234: eine USt-IdNr. aus Österreich hat nach AT ein U und acht Ziffern",
@@ -108,6 +115,13 @@ describe("treatmentIssues", () => {
     expect(treatmentIssues("ausfuhr", { rates: [0], sellerUstId: "DE123456789", buyerCountry: "MC" })).toEqual([
       expect.stringContaining("Ausfuhrlieferung nur an Kunden außerhalb der EU"),
     ]);
+  });
+
+  it("sperrt eine Drittland-Leistung bei einem Kunden im übergebenen Inland ohne bestätigten Drittlandsort", () => {
+    const angaben = { rates: [0], buyerCountry: "NL" };
+    expect(treatmentIssues("drittland", angaben, "DE")).toEqual([]);
+    expect(treatmentIssues("drittland", angaben, "NL")).toEqual(["Der Kunde sitzt im Inland (Niederlande); die Leistung ist im Inland steuerbar"]);
+    expect(treatmentIssues("drittland", { ...angaben, foreignPlace: { country: "CH", noForeignVat: true } }, "NL")).toEqual([]);
   });
 
   it("steuerfrei braucht die Vorschrift", () => {
