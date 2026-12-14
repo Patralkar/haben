@@ -1,12 +1,13 @@
-import { RECHTSFORM_KEYS, RECHTSFORMEN, isKapitalgesellschaft, isEinzelunternehmen, rechtsformBuchungsgleich, type Rechtsform } from "@haben/core";
-import { land } from "../../lib/land.ts";
+import { RECHTSFORM_KEYS, RECHTSFORMEN, bilanziert, isKapitalgesellschaft, isEinzelunternehmen, rechtsformBuchungsgleich, type Rechtsform } from "@haben/core";
 import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
+import { land } from "../../lib/land.ts";
 import { datumFehler } from "../../lib/use-submit-check.ts";
 import type { getCompany } from "../../server/functions/company.ts";
 import type { loadCompany } from "../../server/modules/stammdaten/index.ts";
 import { DatumFeld } from "../DatumFeld.tsx";
 import { Field } from "../Field.tsx";
+import { GewinnermittlungWahl } from "../GewinnermittlungWahl.tsx";
 import { elsterHinweis } from "./ElsterLuecken.tsx";
 
 type Firma = Awaited<ReturnType<typeof loadCompany>>;
@@ -146,12 +147,13 @@ export function Steuern({
       </div>
       {rechtsform === "ek" && (
         <p className="field-hint">
-          Haben führt e.K. derzeit mit EÜR und Privatkonten. Wenn du bilanzieren musst oder möchtest, unterstützt Haben dieses Verfahren für e.K. noch nicht.
+          Privatkonten bleiben auch bei Bilanzierung erhalten. Den Bilanzbeginn bereitest du unter „Gewinnermittlung“ in den Firmendaten vor.
         </p>
       )}
-      {!gesellschaft && (
+      <GewinnermittlungWahl company={company} />
+      {!bilanziert(rechtsform) && (
         <div className="form-row cols-2">
-          <Field label="Einkunftsart" hint={elsterHinweis(elsterLeer("einkunftsart"), "Für die Anlage EÜR")}>
+          <Field label="Einkunftsart" hint={elsterHinweis(elsterLeer("einkunftsart"), "Für die Einkommensteuer und gegebenenfalls die Anlage EÜR")}>
             {(control) => (
               <select
                 key={rechtsform === "ek" ? "ek" : "normal"}
