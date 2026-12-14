@@ -45,7 +45,11 @@ function postanschrift(company: Company): Pick<Seller, "adresszusatz" | "strasse
   };
 }
 
-/** Verkäufer aus den Firmendaten; mit `bank` das gewählte weitere Zahlungskonto statt des Standards (#1887) */
+/**
+ * Verkäufer aus den Firmendaten; mit `bank` das gewählte weitere Zahlungskonto statt des Standards (#1887).
+ * Ausstellerland (BT-40): EN 16931 BR-09 und BR-CL-14, Pflichtfeld und Ländercode nach ISO 3166-1.
+ * https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/tag/v2026-08-31
+ */
 export function sellerFrom(company: Company, bank: SellerBank | null = null): Seller {
   const { iban, bic, kontoinhaber, bank: bankName } = bank ?? company;
   return {

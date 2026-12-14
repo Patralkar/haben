@@ -116,6 +116,11 @@ describe.skipIf(!testDatabaseUrl)("Installation mit abweichenden Ländervorgaben
 
     const final = await rechnungen.finalizeInvoice(actor, draft!.id, kleinunternehmerStand);
     expect(final.seller?.land).toBe("NL");
+    // CII: CountryID der Ausstelleranschrift (BT-40) und der Käuferanschrift (BT-55).
+    const aussteller = final.xml?.match(/<ram:SellerTradeParty>[\s\S]*?<\/ram:SellerTradeParty>/)?.[0];
+    const kaeufer = final.xml?.match(/<ram:BuyerTradeParty>[\s\S]*?<\/ram:BuyerTradeParty>/)?.[0];
+    expect(aussteller?.match(/<ram:PostalTradeAddress>[\s\S]*?<\/ram:PostalTradeAddress>/)?.[0]).toContain("<ram:CountryID>NL</ram:CountryID>");
+    expect(kaeufer?.match(/<ram:PostalTradeAddress>[\s\S]*?<\/ram:PostalTradeAddress>/)?.[0]).toContain("<ram:CountryID>FR</ram:CountryID>");
     const { withCurrentSeller } = await import("../rechnungen/invoice-document.ts");
     const damals = { ...final.seller!, land: "DE" };
     expect(withCurrentSeller(damals, await firma.loadCompany()).land).toBe("DE");
