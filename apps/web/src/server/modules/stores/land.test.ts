@@ -2,6 +2,7 @@ import type { StoreSettlement } from "@haben/import";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { pdfOf } from "../../test-erzeugtes-pdf.ts";
 import type { ApiRequest } from "../api/http.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
@@ -120,9 +121,17 @@ describe.skipIf(!testDatabaseUrl)("Installation mit abweichenden Ländervorgaben
     expect(withCurrentSeller(damals, await firma.loadCompany()).land).toBe("DE");
     expect(damals.land).toBe("DE");
 
+    const pdfVorher = await pdfOf(final);
     await api.updateContactHandler(anfrage({ name: "Store mit geändertem Namen" }, { id: fr!.id }));
-    const [gespeichert] = await sql`select seller, buyer, pdf, xml from invoices where id = ${final.id}`;
-    expect(gespeichert).toMatchObject({ seller: { land: "NL" }, buyer: { land: "FR", name: "EU Store" }, pdf: final.pdf, xml: final.xml });
+    const [gespeichert] = await sql`select seller, buyer, pdf, pdf_sha256, xml from invoices where id = ${final.id}`;
+    expect(gespeichert).toMatchObject({
+      seller: { land: "NL" },
+      buyer: { land: "FR", name: "EU Store" },
+      pdf: final.pdf,
+      pdf_sha256: final.pdfSha256,
+      xml: final.xml,
+    });
+    expect(await pdfOf({ pdf: gespeichert!.pdf, pdfSha256: gespeichert!.pdf_sha256 })).toEqual(pdfVorher);
     expect(await sql`select land from contacts where id = ${fr!.id}`).toEqual([{ land: "FR" }]);
   });
 });

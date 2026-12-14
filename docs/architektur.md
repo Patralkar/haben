@@ -70,7 +70,7 @@ Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-
 
 **Länderpaket:** `apps/web/src/lib/land.ts` registriert die Landesvorgaben. Haben verwendet `LAND_DE` aus `packages/core/src/laenderpaket.ts`. Ein Fork wie [Haben AT](https://github.com/Speicherstadt/haben-at) kann einzelne Felder von `Land` durch sein Länderpaket ersetzen.
 
-- `inland` bestimmt die Inlandserkennung für Ausgangsbelege und Shop-Kontakte, die Vorgabe neuer Kontakte und Lieferanschriften sowie das Ausstellerland neuer Belege. Briefe zu festgeschriebenen Belegen behalten deren Ausstellerland. Die Importpfade übernehmen ihre Länderangaben nach den Regeln des Quellformats. Der SQL-Default `DE` für `contacts.land` gilt bei direkten Inserts ohne Land.
+- `inland` bestimmt die Inlandserkennung für Ausgangsbelege und Shop-Kontakte, die Vorgabe neuer Kontakte und Lieferanschriften sowie das Ausstellerland neuer Belege. Bei freien Lieferscheinen gilt das Installationsland, wenn zur Kundenauswahl kein Land vorliegt. Briefe zu festgeschriebenen Belegen behalten deren Ausstellerland. Die Importpfade übernehmen ihre Länderangaben nach den Regeln des Quellformats. Der SQL-Default `DE` für `contacts.land` gilt bei direkten Inserts ohne Land.
 - `firmenPlz` prüft die Firmenanschrift und die abweichende Postanschrift. Bei `eigeneUstId` prüft der Server das Format, das Formular prüft zusätzlich nach der Landesregel und formatiert die Eingabe.
 - `kilometergeld` liefert die Vorgaben für Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)).
 
@@ -174,10 +174,10 @@ Braucht ein Modul etwas von einem Modul über sich, gehört der Code woanders hi
     - Firmendaten, Kunde, Positionen, Beträge, umsatzsteuerliche Behandlung und Pflichtfelder des E-Rechnungsformats prüfen (`finalizeIssues`, dieselbe Prüfung wie in der Oberfläche),
     - den Nummernkreis sperren und die nächste Nummer nur lesen (`peekNumber`, Advisory Lock je Kreis: Jahr, durchlaufend oder je Kunde),
     - bei einer Korrektur die Steuer aus dem Gesamtstand neu rechnen (`correctionRecalculation`, #2079),
-    - PDF und XML erzeugen, bei Leistungseinträgen dazu den Stundennachweis; bis hierhin ist nichts mit Audit-Eintrag geschrieben, die Hash-Kette also frei,
-    - Zähler auf die Nummer setzen (`takeNumber`, ab hier ist die Kette gesperrt), Anhänge speichern, Rechnung mit Summen, PDF, XML, SHA-256 und `locked_at` auf `final` setzen,
+    - PDF und XML erzeugen, bei Leistungseinträgen dazu den Stundennachweis, das PDF im Dokumentenspeicher ablegen (`storeGeneratedPdf`, siehe [Dateiablage](#dateiablage)); bis hierhin ist nichts mit Audit-Eintrag geschrieben, die Hash-Kette also frei,
+    - Zähler auf die Nummer setzen (`takeNumber`, ab hier ist die Kette gesperrt), Anhänge speichern, Rechnung mit Summen, SHA-256 des PDF, XML und `locked_at` auf `final` setzen,
     - über `ledger.post` buchen und festschreiben; der Trigger prüft Soll = Haben.
-4. Schlägt ein Schritt fehl, wird alles zurückgerollt. Die Nummer ist dann nicht verbraucht; der Nummernkreis bleibt lückenlos.
+4. Schlägt ein Schritt fehl, wird alles zurückgerollt. Die Nummer ist dann nicht verbraucht; der Nummernkreis bleibt lückenlos. Ein schon abgelegtes PDF bleibt ohne Verweis im Speicher liegen.
 
 Daneben:
 
@@ -210,10 +210,10 @@ Aufheben legt eine Gegenzeile und eine Gegenbuchung an, statt etwas zu löschen.
 
 ## Dateiablage
 
-Belegdateien, Verträge der Dauerbelege, Lexoffice-Dateien, Archivexporte, Bescheide aus dem Postfach, zusätzliche Anhänge von Rechnungen und Angeboten samt Standardanhängen, Übermittlungsprotokolle vermerkter Voranmeldungen, Protokolle aus dem SV-Meldeportal und Ausgangsrechnungen zum Übernehmen (aus dem Postfach oder der REST-API) liegen im Dateisystem unter `DOCUMENTS_DIR` (Standard `data/belege`, im Container ein Volume), adressiert über ihren SHA-256: `<DOCUMENTS_DIR>/ab/abcdef…`. Daraus folgt:
+Belegdateien, Verträge der Dauerbelege, Lexoffice-Dateien, Archivexporte, Bescheide aus dem Postfach, zusätzliche Anhänge von Rechnungen und Angeboten samt Standardanhängen, Übermittlungsprotokolle vermerkter Voranmeldungen, Protokolle aus dem SV-Meldeportal, Ausgangsrechnungen zum Übernehmen (aus dem Postfach oder der REST-API) und die PDFs der erzeugten Dokumente (Rechnung, Angebot, Auftragsbestätigung, Lieferschein, Mahnung, Lohnabrechnung) liegen im Dateisystem unter `DOCUMENTS_DIR` (Standard `data/belege`, im Container ein Volume), adressiert über ihren SHA-256: `<DOCUMENTS_DIR>/ab/abcdef…`. Daraus folgt:
 
 - Dieselbe Datei wird nur einmal abgelegt; ein zweites Hochladen findet den vorhandenen Beleg.
-- Gelöscht wird eine Datei erst, wenn kein Datensatz sie mehr nutzt (`fileInUse` in `server/db/file-in-use.ts`), etwa beim Löschen eines ungebuchten Belegs oder eines Anhangs im Rechnungsentwurf.
+- Gelöscht wird eine Datei erst, wenn kein Datensatz sie mehr nutzt (`fileInUse` in `server/db/file-in-use.ts`), etwa beim Löschen eines ungebuchten Belegs oder eines Anhangs im Rechnungsentwurf. Entfernt wird sie nach dem Commit unter der Sperre auf ihren Hash und nach erneuter Prüfung (`removeFiles` in `server/datei-entfernen.ts`); was unter derselben Sperre abgelegt wird (`storeGeneratedPdf`, `storeAttachmentFile`), geht so auch bei gleichzeitigem Löschen nicht verloren.
 - Geschrieben wird atomar über eine temporäre Datei und `rename`, mit Dateirechten 0640.
 - Beim Lesen prüft Haben den Hash. Eine veränderte Datei fällt sofort auf („beschädigt“).
 - Einmal am Tag prüft der Scheduler jede Datei, auf die ein Datensatz verweist, gestreamt und nacheinander (`modules/auswertungen/file-integrity.ts` über `pruefenAlle` des GoBD-Kerns); das Ergebnis steht in `file_checks`. Welche Spalten auf Dateien verweisen, steht einmal in `FILE_REFERENCES` (`server/db/file-in-use.ts`); `fileInUse` und die Vollprüfung lesen von dort, `deploy/backup/pruefen` hat eine Kopie, die `pruefen.test.ts` vergleicht.
@@ -223,7 +223,19 @@ Mehrere Dateien lädt der Browser einzeln hoch, Dateien über 32 MiB in Teilen (
 
 Die Gesamtprüfung liest die Dateien gestreamt; im Formular bleiben dateibasierte `File`-Objekte. „Ins Archiv legen“ liest einzeln hochgeladene Originale nacheinander und behält für die gemeinsame Prüfung deren Buchungsdaten statt sämtlicher Originalbytes im Arbeitsspeicher. Aus DATEV-ZIPs entpackte Einträge bleiben dagegen bis zur Übernahme im Speicher. Vor der Übernahme ins Archiv wird der Hash erneut verglichen; die gemeinsame Transaktion und das Entpack-Budget bleiben erhalten.
 
-Rechnungs-PDFs und -XML sowie ERiC-Protokolle liegen dagegen direkt in der Datenbank (`bytea` bzw. `text`). Datenbank und Belegverzeichnis gehören beide ins Backup (Backup-Container aus `deploy/backup`).
+Erzeugte Dokumente:
+
+- `storeGeneratedPdf` (`server/erzeugtes-pdf.ts`) legt das PDF ab, bevor die Zeile geschrieben wird; die Zeile trägt nur den SHA-256 (`pdf_sha256`, bei `payslips` `sha256`), `pdf` bleibt leer. Scheitert die Ablage, wird nichts festgeschrieben und keine Nummer vergeben.
+- Ältere Zeilen behalten das PDF in `pdf`: Festgeschriebene und nur anhängbare Zeilen lassen sich nicht ändern. Gelesen wird deshalb überall mit `generatedPdf`, aus der Spalte, sonst aus dem Speicher.
+- In `FILE_REFERENCES` nennt `inlineColumn` die Spalte. Ist sie gefüllt, gehört zum SHA-256 keine Datei; die Zeile zählt dann weder als Nutzung noch für Vollprüfung und Test-Restore.
+- Der Hash steht im Siegel (`invoices`, `quotes`, `payslips`) und im Audit-Log. Bei den nur anhängbaren Tabellen (`dunnings`, `order_confirmations`, `delivery_notes`) vergleicht „Kette prüfen“ `pdf_sha256` mit dem ersten Eintrag und meldet auch ein nachträglich in `pdf` gelegtes PDF.
+
+Erzeugte Binärdateien gehören in den Dokumentenspeicher, Text bleibt in der Datenbank (Rechnungs-XML, SEPA-Dateien, ELSTER-Anfragen und -Antworten, Belegvorlagen). Ausnahmen in der Datenbank (`bytea`):
+
+- das ERiC-Protokoll, weil es erst nach der Abgabe entsteht: Scheiterte dann die Ablage, wäre die Erklärung beim Finanzamt, ihr Nachweis aber nicht gespeichert;
+- Logo, Briefpapier und eigene Schriften, weil sie Einstellungen sind.
+
+Datenbank und Belegverzeichnis gehören beide ins Backup (Backup-Container aus `deploy/backup`): Ohne das Belegverzeichnis fehlen die PDFs aller seit der Ablage im Speicher festgeschriebenen Dokumente.
 
 ## ERiC-Worker
 
@@ -332,7 +344,7 @@ Für Änderungen gilt:
 - **Eigene Seiten:**
     - Der Rahmen hat `sandbox` ohne `allow-top-navigation` und `referrerpolicy="no-referrer"`; die fremde Seite bekommt weder Sitzung noch Token und kann Haben nicht wegnavigieren.
     - Weil `allow-scripts` mit `allow-same-origin` auf derselben Herkunft die Sandbox aufheben würde, lehnt `checkPageUrl` die Herkunft von `BETTER_AUTH_URL` ab, ebenso andere Protokolle als http und https und Zugangsdaten in der Adresse.
-    - Haben setzt kein `frame-src`; ob die Seite sich einbetten lässt, entscheidet sie selbst mit `frame-ancestors`. Für den Hinweis darauf ruft der Server die Adresse einmal mit GET auf (nur der Inhaber, 5 s Zeitlimit) und liest nur die Header; den Inhalt verwirft er.
+    - Die Richtlinie für `frame-src` erlaubt HTTP und HTTPS. Die eingebettete Seite bestimmt mit `frame-ancestors`, wer sie anzeigen darf. Für den Hinweis darauf ruft der Server die Adresse einmal mit GET auf (nur der Inhaber, 5 s Zeitlimit) und liest nur die Header; den Inhalt verwirft er.
     - Ein Menüeintrag „In neuem Tab“ ist ein Link mit `target="_blank"` und `rel="noreferrer"`.
 - **Rollen:** Die Steuerberatung erreicht nur lesende Funktionen und keine Geheimnisse; schreibend ist nur, was ausdrücklich für den Inhaber ist. Wie Middleware, `withActor` und API-Routen das durchsetzen, steht unter [Anmeldung](architektur-anmeldung.md#anmeldung).
 - **Kein Geheimnis im Export:** Das Jahresarchiv enthält weder Zertifikat noch API-Schlüssel. Das Audit-Log speichert Chiffrate gar nicht erst, der Export filtert sie zusätzlich heraus.
@@ -342,7 +354,8 @@ Für Änderungen gilt:
     - Über FinTS spricht Haben direkt mit der Bank, nur über https (http allein zur eigenen Maschine); PIN und Bankdaten (BPD, UPD, Kundensystem-ID) liegen verschlüsselt in `fints_connections`, eine laufende TAN-Abfrage oder Wahl der Konten nur im Speicher des Servers, höchstens zehn Minuten und nur für die Person, die sie begonnen hat.
     - Antworten der Bank schreibt Haben nicht ins Log, auch keine, die sich nicht lesen lassen.
     - Lehnt die Bank im Hintergrund ab, etwa eine geänderte PIN, versucht Haben es nicht wieder, damit die Bank den Zugang nicht nach Fehlversuchen sperrt.
-- **Proxy:** Caddy terminiert TLS und setzt HSTS, `X-Frame-Options: SAMEORIGIN` und `Referrer-Policy: same-origin`. `SAMEORIGIN` statt `DENY`, weil die Vorschauen von Rechnungen, Angeboten, Lieferscheinen und den Dateien des Archivs iframes auf derselben Origin sind. Die App setzt zusätzlich selbst `Content-Security-Policy: frame-ancestors 'self'` auf alle HTML-Antworten (`src/start.ts`, `server/security-headers.ts`); Dateien aus `file-response.ts` behalten ihre eigene CSP. Auf jeder Antwort steht `X-Robots-Tag: noindex, nofollow`: bei App-Antworten aus der Middleware, bei `/assets/**`, `public/` und Nitros Fehlerseiten aus dem Plugin `server/plugins/robots.ts`; im Seitenkopf steht dazu ein Meta-Tag `robots` mit dem Wert `noindex` (`routes/__root.tsx`).
+- **Proxy:** Caddy terminiert TLS und setzt HSTS, `X-Frame-Options: SAMEORIGIN` und `Referrer-Policy: same-origin`. `SAMEORIGIN` statt `DENY`, weil die Vorschauen von Rechnungen, Angeboten, Lieferscheinen und den Dateien des Archivs iframes auf derselben Origin sind. Die App beschränkt die Einbettung ihrer Seiten auf die eigene Herkunft. Für die OAuth-Zustimmung ist jede Einbettung gesperrt. Dateien behalten ihre eigene Richtlinie. Auf jeder Antwort steht `X-Robots-Tag: noindex, nofollow`: bei App-Antworten aus der Middleware, bei `/assets/**`, `public/` und Nitros Fehlerseiten aus dem Plugin `server/plugins/robots.ts`; im Seitenkopf steht dazu ein Meta-Tag `robots` mit dem Wert `noindex` (`routes/__root.tsx`).
+- **Content-Security-Policy:** TanStack Start erhält je HTML-Antwort eine zufällige Nonce für Hydrierung, Theme und Navigation. Skripte und Verbindungen kommen von der eigenen Herkunft. Stilattribute erlauben unter anderem die Platzierung von Belegtext, Bilder auch Daten- und Blob-URLs. Standardmäßig meldet der Browser Verstöße in der Konsole. Im Modus `enforce` sperrt er auch eingebettete Objekte und beschränkt Basis-URL und Formularziel auf die eigene Herkunft. Die [Umgebungsvariablen](installation-konfiguration.md#umgebungsvariablen) beschreiben die Umstellung.
 - **Cache:** Jede Antwort der App ohne eigenen `Cache-Control` bekommt `private, no-store` (`withCacheControl` in `server/security-headers.ts`): Seiten, `/_serverFn` und `/api` hängen von der Sitzung und dürfen in keinem geteilten Cache landen. `/assets/` mit Hash im Namen gilt ein Jahr (`immutable`), die übrigen Dateien aus `public/` und `/sw.js` bekommen `no-cache` und werden mit dem ETag neu geprüft (`routeRules` in `vite.config.ts`).
 
 > [!IMPORTANT]

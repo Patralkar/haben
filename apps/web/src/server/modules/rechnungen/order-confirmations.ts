@@ -28,6 +28,7 @@ import { acceptedQuote, confirmationQuoteDocument } from "./order-documents.ts";
 import { documentReferences } from "./order-references.ts";
 import { quoteDraftSchema } from "./quote-draft-schema.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
+import { generatedPdf, storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 
 const issueDate = z.iso.date().refine((date) => {
   const year = Number(date.slice(0, 4));
@@ -212,6 +213,7 @@ export async function createOrderConfirmation(
       (letterhead) => buildNumberedConfirmationPdf({ ...document, ...letterhead }),
       tx,
     );
+    const pdfSha256 = await storeGeneratedPdf(tx, pdf);
     const [confirmation] = await tx
       .insert(table)
       .values({
@@ -223,7 +225,7 @@ export async function createOrderConfirmation(
         contactId,
         quoteId,
         document,
-        pdf: Buffer.from(pdf),
+        pdfSha256,
       })
       .returning(summaryColumns);
     return { confirmation: confirmation!, created: true };
@@ -284,9 +286,10 @@ export async function orderConfirmationCount() {
 
 export async function loadOrderConfirmationPdf(id: string) {
   const [row] = await db
-    .select({ pdf: table.pdf, number: table.number, language: sql<string>`${table.document} ->> 'language'` })
+    .select({ pdf: table.pdf, sha256: table.pdfSha256, number: table.number, language: sql<string>`${table.document} ->> 'language'` })
     .from(table)
     .where(eq(table.id, id));
-  if (!row) return null;
-  return { pdf: row.pdf, filename: `${row.language === "en" ? "Order-confirmation" : "Auftragsbestaetigung"}-${row.number}.pdf` };
+  const pdf = row && (await generatedPdf(row.pdf, row.sha256));
+  if (!pdf) return null;
+  return { pdf, filename: `${row.language === "en" ? "Order-confirmation" : "Auftragsbestaetigung"}-${row.number}.pdf` };
 }
