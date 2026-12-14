@@ -1,4 +1,5 @@
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { land } from "../lib/land.ts";
@@ -21,7 +22,7 @@ vi.mock("../lib/land.ts", async () => {
         meldung: "Kennung hat die Form Test1",
         beispiel: "Test1",
         formatieren: vi.fn((wert: string) => wert.trim().replace(/^test/i, "Test")),
-        fehler: (wert: string) => (/^Test\d$/.test(wert) ? null : "Kennung nicht gültig"),
+        fehler: (wert: string) => (wert === "Test1" ? null : "Die Testkennung wurde vom Länderpaket abgelehnt"),
       },
     },
   };
@@ -42,9 +43,11 @@ vi.mock("../server/functions/contacts.ts", () => ({ saveContact: vi.fn(), findCo
 
 const company = { ustId: "", steuernummer: "", bundesland: null, finanzamt: "" } as Parameters<typeof useSteuerangaben>[0];
 
-function SteuerangabenProbe({ erfasse }: { erfasse: (handler: () => void) => void }) {
-  const feld = useSteuerangaben(company).felder(() => undefined).ustId;
-  erfasse(() => feld.onWert(" test1 ", { formatieren: true, verlassen: true }));
+type UstIdFeld = ReturnType<ReturnType<typeof useSteuerangaben>["felder"]>["ustId"];
+
+function SteuerangabenProbe({ gespeichert = "", erfasse }: { gespeichert?: string; erfasse: (feld: UstIdFeld) => void }) {
+  const feld = useSteuerangaben({ ...company, ustId: gespeichert }).felder(() => undefined).ustId;
+  erfasse(feld);
   return null;
 }
 
@@ -89,8 +92,8 @@ describe("Ländervorgaben in den Formularen", () => {
     let onBlur: (() => void) | undefined;
     renderToStaticMarkup(
       createElement(SteuerangabenProbe, {
-        erfasse: (handler) => {
-          onBlur = handler;
+        erfasse: (feld) => {
+          onBlur = () => feld.onWert(" test1 ", { formatieren: true, verlassen: true });
         },
       }),
     );
@@ -108,5 +111,48 @@ describe("Ländervorgaben in den Formularen", () => {
       privatanteile: { telefon: "", internet: "" },
     });
     expect(daten.ustId).toBe("Test1");
+  });
+
+  it("zeigt den Landesfehler erst beim Verlassen einer geänderten UID und schützt den gespeicherten Wert", async () => {
+    // Wie in use-action.test.ts: echter React-Zustand, ohne DOM-Ausgabe.
+    const document = { activeElement: null, addEventListener: () => {}, removeEventListener: () => {} };
+    const container = {
+      nodeType: 1,
+      nodeName: "DIV",
+      tagName: "DIV",
+      namespaceURI: "http://www.w3.org/1999/xhtml",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      ownerDocument: document,
+    } as unknown as HTMLElement;
+    vi.stubGlobal("document", document);
+    vi.stubGlobal("window", { event: undefined, document, addEventListener: () => {}, removeEventListener: () => {} });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const root = createRoot(container);
+    try {
+      let feld!: UstIdFeld;
+      const erfasse = (aktuell: UstIdFeld) => {
+        feld = aktuell;
+      };
+      const rendern = async (gespeichert: string) =>
+        act(async () => root.render(createElement(SteuerangabenProbe, { key: gespeichert, gespeichert, erfasse })));
+      const eingabe = async (wert: string, verlassen: boolean) => act(async () => feld.onWert(wert, { formatieren: verlassen, verlassen }));
+
+      await rendern("Test2");
+      await eingabe("Test2", true);
+      expect(feld).toMatchObject({ wert: "Test2", fehler: undefined });
+
+      await rendern("");
+      expect(land.eigeneUstId.muster.test("Test2")).toBe(true);
+      await eingabe("Test1", true);
+      expect(feld).toMatchObject({ wert: "Test1", fehler: undefined });
+      await eingabe("Test2", false);
+      expect(feld).toMatchObject({ wert: "Test2", fehler: undefined });
+      await eingabe("Test2", true);
+      expect(feld).toMatchObject({ wert: "Test2", fehler: "Die Testkennung wurde vom Länderpaket abgelehnt" });
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+    }
   });
 });
