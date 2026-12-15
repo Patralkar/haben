@@ -79,7 +79,7 @@ Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-
 - `firmenPlz` liefert die Regel für die Postleitzahl der Firmenanschrift und der abweichenden Postanschrift. `eigeneUstId` liefert das Format für den Server sowie Formatierung, Beispiel und Eingabeprüfung für das Formular. Die deutsche Prüfzifferprüfung im Formular und der Bestandsschutz für unveränderte Eingaben sind unter [Firmendaten](einrichtung.md#firmendaten) beschrieben.
 - `kilometergeld` liefert die Vorgaben für Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)).
 
-Außerhalb von `Land` bleiben die Prüfung der Kunden-USt-IdNr. für Reverse Charge und innergemeinschaftliche Lieferungen nach den deutschen Regeln zur Zusammenfassenden Meldung ([§ 18a Abs. 7 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18a.html)), die Einordnung zum Gesamtumsatz ([§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)) und die Behandlung von Bauleistungen ([§ 13b Abs. 2 Nr. 4 und Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)).
+Die fachlichen Prüfregeln für Kunden-USt-IdNrn. bei Reverse Charge und innergemeinschaftlichen Lieferungen liegen außerhalb von `Land`. Für die Rechnungsangaben gilt [§ 14a Abs. 1 bzw. 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14a.html), für die Zusammenfassende Meldung [§ 18a Abs. 7 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18a.html). Außerhalb von `Land` liegen auch die Einordnung zum Gesamtumsatz ([§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)) und die Behandlung von Bauleistungen ([§ 13b Abs. 2 Nr. 4 und Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)).
 
 ### apps/elster-helfer
 
