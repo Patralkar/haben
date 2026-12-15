@@ -13,6 +13,8 @@ import {
   deliveryNoteCount,
   deliveryNoteDraftSchema,
   deliveryNoteNumberNeedsCustomer,
+  deliveryNotePreview,
+  deliveryNotePreviewSchema,
   finalizeDeliveryNote,
   freeDeliveryNoteDraftSchema,
   getDeliveryNote,
@@ -21,7 +23,15 @@ import {
   updateDeliveryNoteDraft,
   updateFreeDeliveryNoteDraft,
 } from "../modules/rechnungen/index.ts";
-import { activeUnitLabels, articleOptions, getContact, listArticles, listCustomerChoicesWithDelivery, listUnits } from "../modules/stammdaten/index.ts";
+import {
+  activeUnitLabels,
+  articleOptions,
+  getContact,
+  listArticles,
+  listTextBlocks,
+  listCustomerChoicesWithDelivery,
+  listUnits,
+} from "../modules/stammdaten/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
 
@@ -55,7 +65,16 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       lieferanschriften: contact?.contact.lieferanschriften ?? [],
       // Auch für einen archivierten Kunden des freien Entwurfs, der in der Auswahl fehlt
       customerLand: contact?.contact.land ?? land.inland,
+      // Kunde des Entwurfs, auch zur Auftragsbestätigung: Seine Textbausteine stehen im Fußtext zuerst
+      customerContactId: contactId ?? null,
       freeChoices: note.status === "draft" && !note.confirmation ? await freeDraftChoices() : null,
+      // Bausteine für den Fußtext des Entwurfs (Kopftext hat der Lieferschein nicht)
+      textBlocks:
+        note.status === "draft"
+          ? (await listTextBlocks())
+              .filter((block) => block.kind === "fuss")
+              .map(({ id, name, kind, text, contactId }) => ({ id, name, kind, text, contactId }))
+          : [],
     };
   });
 
@@ -113,6 +132,12 @@ export const removeDeliveryNote = createServerFn({ method: "POST" })
     await deleteDeliveryNoteDraft(context.user.id, data);
     return { ok: true };
   });
+
+/** Blatt aus dem ungespeicherten Entwurf für die Vorschau neben dem Formular (#3119) */
+export const renderDeliveryNotePreview = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(deliveryNotePreviewSchema)
+  .handler(({ data }) => deliveryNotePreview(data));
 
 export const finalizeDeliveryNoteDraft = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

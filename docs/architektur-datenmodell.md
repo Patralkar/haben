@@ -20,7 +20,7 @@ Hier steht je Tabelle ihr Zweck und ihr Schutz. Die Spalten stehen in `apps/web/
 | gesperrt mit … | Abhängige Zeilen: Einfügen, Ändern und Löschen abgelehnt, wenn der Kopf festgeschrieben ist; Teil seines Siegels | `journal_lines`, `invoice_lines`, `invoice_taxes`, `document_amounts`, `document_splits` |
 | nur anhängen | `UPDATE` und `DELETE` immer abgelehnt; Korrektur per Gegenzeile; manche mit eigenem Siegel | `audit_log`, `seals`, `bank_transactions`, `allocations`, `cash_entries`, `vat_return_submissions` |
 | versioniert, nicht löschbar | Löschen abgelehnt, jede Änderung als neue Version | `contacts` mit `contact_versions` |
-| teilweise fest | Einzelne Spalten ab einem Ereignis fest | `company` (Kontenrahmen, Versteuerung, Rechtsform ab der ersten Buchung), `assets` (ab der ersten AfA), Nummernkreise (Zähler darf nicht sinken) |
+| teilweise fest | Einzelne Spalten ab einem Ereignis fest | `company` (Kontenrahmen, Versteuerung, Rechtsform ab der ersten Buchung; Beginn des Wirtschaftsjahres ab der ersten Buchung oder dem ersten Jahresabschluss), `assets` (ab der ersten AfA), Nummernkreise (Zähler darf nicht sinken) |
 | Audit | Änderbar, jede Änderung im Audit-Log | Einstellungen, Artikel, Vorlagen |
 | ohne Audit | Abgeleitete Daten oder Zugangsdaten | Sitzungen, Protokolle der API-Aufrufe |
 
@@ -30,8 +30,8 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 
 | Tabelle | Zweck | Schutz |
 | --- | --- | --- |
-| `year_closings` | Abgeschlossene Geschäftsjahre (GmbH, UG) mit Zahl und Prüfwert der Buchungen | Nur anhängen; Buchungen mit Datum in einem abgeschlossenen Jahr abgelehnt; Audit |
-| `company` | Firmendaten mit Gläubiger-ID für Lastschriften, Rechtsform, Versteuerungsart, Kontenrahmen, Zahlungsziel, Rechnungsformat, Vorgabe ohne Vorsteuerabzug, Zeichen in der Navigation, abweichende Postanschrift für die Belege, eigener Satz unter der Summe | Kontenrahmen, Versteuerung und Einschalten von § 19 gesperrt, sobald im laufenden Jahr gebucht ist |
+| `year_closings` | Abgeschlossene Geschäftsjahre (GmbH, UG) mit Zahl und Prüfwert der Buchungen; `year` ist das Kalenderjahr, in dem das Wirtschaftsjahr endet (`company.wirtschaftsjahr_beginn`) | Nur anhängen; Buchungen mit Datum in einem abgeschlossenen Wirtschaftsjahr abgelehnt; Audit |
+| `company` | Firmendaten mit Gläubiger-ID für Lastschriften, Rechtsform, Versteuerungsart, Kontenrahmen, Zahlungsziel, Rechnungsformat, Vorgabe ohne Vorsteuerabzug, Zeichen in der Navigation, abweichende Postanschrift für die Belege, eigener Satz unter der Summe | Kontenrahmen, Versteuerung und Einschalten von § 19 gesperrt, sobald im laufenden Kalenderjahr gebucht ist; Beginn des Wirtschaftsjahres ab der ersten Buchung oder dem ersten Jahresabschluss |
 | `einrichtung` | [Fragen zur Einrichtung](einrichtung.md#fragen-zur-einrichtung): ausgeblendete Menüpunkte (Pfad) und Funktionen, wann die Fragen zuletzt durchgegangen sind und ob Rechtsform oder Kleinunternehmer mit „weiß ich nicht“ offen sind | Audit, kein `TRUNCATE` |
 | `elster_certificates` | ELSTER-Zertifikatsdatei, verschlüsselt | Audit ohne Chiffrat und PIN |
 | `contacts` | Kunden und Lieferanten, mit Herkunft aus Lexoffice | nicht löschbar, versioniert, Audit |
@@ -71,7 +71,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `quote_default_attachments` | Standardanhänge für Angebote aus den Einstellungen: Dateiname, Größe, SHA-256 | änderbar, Audit |
 | `order_confirmations` | Festgeschriebene Auftragsbestätigungen: Nummer je Belegjahr, Belegdatum, Kunde, Angebot, externe Referenz aus der REST-API, Belegdaten als JSON und PDF (im [Dokumentenspeicher](architektur.md#dateiablage) unter `pdf_sha256`, ältere Zeilen in `pdf`) | nur anhängen, TRUNCATE gesperrt, Audit mit SHA-256 statt PDF |
 | `quote_choices` | Auswahl des Kunden: gewählte optionale und alternative Positionen eines festgeschriebenen Angebots | nur anlegen und löschen, fest ab der ersten festgeschriebenen, nicht stornierten Rechnung zum Angebot, Audit |
-| `delivery_note_drafts` | Lieferscheine im Entwurf, zu einer festgeschriebenen Auftragsbestätigung oder frei ohne sie: Datum, Lieferdatum, Hinweis, Lieferanschrift, externe Referenz aus der REST-API, bei einer Korrektur der ersetzte Lieferschein. Zur Bestätigung Mengen und Zusatztext je ihrer Positionen; frei Kontakt oder eingetippter Empfänger (höchstens eins), die Positionen selbst und gegebenenfalls die Rechnung, aus der er kommt | änderbar, Audit, TRUNCATE gesperrt |
+| `delivery_note_drafts` | Lieferscheine im Entwurf, zu einer festgeschriebenen Auftragsbestätigung oder frei ohne sie: Datum, Lieferdatum, Fußtext (`note`), Lieferanschrift, externe Referenz aus der REST-API, bei einer Korrektur der ersetzte Lieferschein. Zur Bestätigung Mengen und Ergänzung der Beschreibung je ihrer Positionen; frei Kontakt oder eingetippter Empfänger (höchstens eins), die Positionen selbst und gegebenenfalls die Rechnung, aus der er kommt | änderbar, Audit, TRUNCATE gesperrt |
 | `delivery_notes` | Festgeschriebene Lieferscheine: Nummer im Format `company.delivery_note_number_format` mit Zähler je Jahr, Kunde (leer beim eingetippten Empfänger), Auftragsbestätigung oder Rechnung (höchstens eins, leer beim freien), Inhalt wie gesetzt, PDF (im [Dokumentenspeicher](architektur.md#dateiablage) unter `pdf_sha256`, ältere Zeilen in `pdf`) und externe Referenz des Entwurfs; bei einer Korrektur der ersetzte Lieferschein | nur anhängen, Audit, TRUNCATE gesperrt |
 | `delivery_note_cancellations` | Storno eines festgeschriebenen Lieferscheins: Lieferschein und Tag des Stornos | nur anhängen, Audit, TRUNCATE gesperrt |
 | `quote_number_counters` | Letzte Angebotsnummer je Jahr | darf nicht sinken, Audit |
@@ -104,8 +104,8 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `bank_duplicate_decisions` | Entscheidungen zu diesen Paaren und Gegenzeilen, die jeweils eine konkrete Entscheidung aufheben | nur anhängen, Audit, kein `TRUNCATE` |
 | `bank_duplicate_check` | Abschluss der einmaligen Prüfung bestehender Bankumsätze auf Dubletten, auch ohne Treffer | nur anhängen, Audit, kein `TRUNCATE` |
 | `bank_transactions` | Importierte Umsätze mit Hash zur Deduplizierung | nur anhängen, Audit |
-| `bank_manual_entries` | Von Hand eingetragener Umsatz: Umsatz aus einem eigenen Import im Format `hand`, wer und wann; ein Storno als Gegenzeile mit `reverses_id` | nur anhängen, Trigger prüft Import „hand“ auf einem Bankkonto und beim Storno gleiches Konto, gleichen Tag und Gegenbetrag; höchstens ein Storno je Eintrag; Audit |
-| `bank_manual_entry_references` | Fundstelle eines Eintrags auf dem Kontoauszug, bis 200 Zeichen; je Nachtrag eine Zeile, es gilt die letzte | nur anhängen, Audit |
+| `bank_manual_entries` | Von Hand eingetragener Umsatz: Umsatz aus einem eigenen Import im Format `hand`, wer und wann; ein Storno als Gegenzeile mit `reverses_id` | nur anhängen, Trigger prüft Import „hand“ und beim Storno gleiches Konto, gleichen Tag und Gegenbetrag; höchstens ein Storno je Eintrag; Audit |
+| `bank_manual_entry_references` | Fundstelle eines Eintrags auf dem Kontoauszug oder in der Kontoübersicht des Zahlungsdienstleisters, bis 200 Zeichen; je Nachtrag eine Zeile, es gilt die letzte | nur anhängen, Audit |
 | `import_sources` | Quellenbindung des Importvertrags: Konto, Kennung beim Anbieter und Stichtag (erster Tag, den die Quelle liefert, gesetzt mit der Bindung), eindeutig je Anbieter und Kennung | nur anhängen, Audit |
 | `import_batches` | Angenommene Lieferungen mit Prüfwert, Fenster, offenen Ereignissen, nachweislich mehrfach vergebenen Enable-Banking-Referenzen und dem Abrufstand danach | nur anhängen, Audit |
 | `import_movements` | Quellenidentität: Ereignis und Komponente mit buchungsrelevantem Kern, den gelieferten Referenzen und dem Umsatz in `bank_transactions` | nur anhängen, Audit |

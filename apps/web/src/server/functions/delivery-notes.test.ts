@@ -19,6 +19,7 @@ vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 vi.mock("../../lib/land.ts", () => ({ land: { inland: "NL" } }));
 vi.mock("../modules/rechnungen/index.ts", () => ({
   deliveryNoteDraftSchema: z.unknown(),
+  deliveryNotePreviewSchema: z.unknown(),
   freeDeliveryNoteDraftSchema: z.unknown(),
   getDeliveryNote: mocks.getDeliveryNote,
   deliveryNoteNumberNeedsCustomer: mocks.deliveryNoteNumberNeedsCustomer,
@@ -28,6 +29,7 @@ vi.mock("../modules/stammdaten/index.ts", () => ({
   listCustomerChoicesWithDelivery: mocks.listCustomerChoicesWithDelivery,
   listUnits: async () => [],
   listArticles: async () => [],
+  listTextBlocks: async () => [],
   activeUnitLabels: () => [],
   articleOptions: () => [],
 }));
@@ -53,13 +55,16 @@ describe("Kundenauswahl im freien Lieferschein", () => {
     expect(mocks.getContact).not.toHaveBeenCalled();
   });
 
-  it("übernimmt Land und Lieferanschriften des archivierten Kunden außerhalb der Auswahl", async () => {
+  it.each([
+    { kontaktland: "FR", erwartet: "FR" },
+    { kontaktland: undefined, erwartet: "NL" },
+  ])("liefert für einen archivierten Kunden das Land $erwartet und die gespeicherten Lieferanschriften", async ({ kontaktland, erwartet }) => {
     mocks.getDeliveryNote.mockResolvedValue({ status: "draft", confirmation: null, contactId: "archiviert" });
-    mocks.getContact.mockResolvedValue({ contact: { land: "FR", lieferanschriften } });
+    mocks.getContact.mockResolvedValue({ contact: { land: kontaktland, lieferanschriften } });
 
     const detail = await getDeliveryNoteDetail({ data: entwurfId });
     expect(mocks.getContact).toHaveBeenCalledWith("archiviert");
-    expect(detail.customerLand).toBe("FR");
+    expect(detail.customerLand).toBe(erwartet);
     expect(detail.lieferanschriften).toEqual(lieferanschriften);
     expect(detail.freeChoices?.contacts).toEqual(kontaktwahl);
   });
