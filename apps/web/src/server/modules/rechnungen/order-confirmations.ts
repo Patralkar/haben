@@ -85,7 +85,7 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
     taxTreatment: input.taxTreatment ?? (company.kleinunternehmer ? "kleinunternehmer" : "regulaer"),
   });
   const issues = [
-    ...outgoingTaxIssues(taxTreatment, taxDetails, company.kleinunternehmer, undefined, land.inland),
+    ...outgoingTaxIssues(taxTreatment, taxDetails, company.kleinunternehmer, land.inland),
     ...treatmentIssues(
       taxTreatment,
       {

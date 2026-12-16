@@ -68,18 +68,13 @@ Hier steht, wofür jedes Paket und jedes Modul zuständig ist und wo seine Grenz
 
 Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-security`, `@speicherstadt/auth-baseline` (Mindestwerte der Anmeldung), `@speicherstadt/mail` (TLS-Pflicht für SMTP und IMAP) und `@speicherstadt/mcp` (MCP-Endpunkt mit `Origin`-Prüfung).
 
-**Länderpaket:** `apps/web/src/lib/land.ts` exportiert die Landesvorgaben als `land: Land`. Haben registriert `LAND_DE` aus `packages/core/src/laenderpaket.ts`. Ein Fork kann dort einzelne Felder überschreiben. Die österreichischen Werte und Steuerregeln gehören in [Haben AT](https://github.com/Speicherstadt/haben-at).
+**Länderpaket:** Ein Fork für ein anderes Land (wie [Haben AT](https://github.com/Speicherstadt/haben-at)) ersetzt deutsche Vorgaben an genau einer Stelle: `apps/web/src/lib/land.ts` exportiert `land: Land` (Typ `Land` und Standard `LAND_DE` in `packages/core/src/laenderpaket.ts`). In Haben ist das `LAND_DE`; der Fork überschreibt dort Felder über `{ ...LAND_DE, ... }`. Österreichische Werte und Regeln liegen nur in Haben AT.
 
-- `inland` ist der großgeschriebene zweistellige Ländercode der Installation ([ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html), in Haben `DE`). Die Prüfungen für Ausgangsbelege vergleichen ihn mit dem ausdrücklich angegebenen Leistungsort und in eigenen Prüfungen mit dem Land der Kundenanschrift. Shop-Kontaktauswahl und Shop-Entwürfe vergleichen damit das Kontaktland. Die Regeln für umsatzsteuerliche Sondergebiete gelten weiterhin.
-- Das Installationsland ist die Vorgabe im Kontaktformular, bei neuen REST-Kontakten ohne Land und bei neuen freien Lieferanschriften. Ausdrücklich erfasste Länder bleiben erhalten.
-- Bei freien Lieferscheinen liefert die gemeinsame Kontaktabfrage die gespeicherten Länder und Lieferanschriften für die Auswahl. Die Entwurfsdetails liefern diese Angaben auch für den bereits gewählten, archivierten Kunden. Fehlt im Detail oder Editor das Kontaktland, gilt das Installationsland.
-- Bei [CSV-Kontaktimporten](csv-import.md#kontakte) und [DATEV-Kontaktimporten](csv-import.md#kontakte-aus-datev) gilt ein leeres Land als `DE`. Bei DATEV gilt auch `UN` als leer.
-- Bei direkten Inserts ohne `contacts.land` gilt der SQL-Default `DE`.
-- Neue Absenderdaten beziehen ihr Land aus der Installation. Die Firmenanschrift hat kein eigenes Länderfeld. Neue Briefe zu festgeschriebenen Belegen verwenden die aktuelle Absenderanschrift mit dem gespeicherten Ausstellerland. Bereits festgeschriebene Anschriften, PDFs und XML bleiben unverändert.
-- `firmenPlz` liefert die Regel für die Postleitzahl der Firmenanschrift und der abweichenden Postanschrift. `eigeneUstId` liefert das Format für den Server sowie Formatierung, Beispiel und Eingabeprüfung für das Formular. Die deutsche Prüfzifferprüfung im Formular und der Bestandsschutz für unveränderte Eingaben sind unter [Firmendaten](einrichtung.md#firmendaten) beschrieben.
-- `kilometergeld` liefert die Vorgaben für Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)).
+- `inland`: Ländercode der Installation ([ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html)). Mit ihm vergleichen die Prüfungen der Ausgangsbelege Kundenland und Leistungsort (`treatmentIssues`, `outgoingTaxIssues` verlangen ihn), die Shop-Anbindung das Land der Store-Gesellschaft. Er ist die Vorgabe für neue Kontakte (Formular, REST) und Lieferanschriften und das Ausstellerland (BT-40) neuer Belege; die E-Rechnung prüft gegen dieses Ausstellerland. Festgeschriebene Belege behalten ihr Land. CSV- und DATEV-Import und der SQL-Default von `contacts.land` bleiben bei `DE`.
+- `firmenPlz` und `eigeneUstId`: Format der PLZ beider Firmenanschriften und der eigenen USt-IdNr. für Formular und Server ([Firmendaten](einrichtung.md#firmendaten)).
+- `kilometergeld`: Vorgaben für Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)).
 
-Die fachlichen Prüfregeln für Kunden-USt-IdNrn. bei Reverse Charge und innergemeinschaftlichen Lieferungen liegen außerhalb von `Land`. Für die Rechnungsangaben gilt [§ 14a Abs. 1 bzw. 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14a.html), für die Zusammenfassende Meldung [§ 18a Abs. 7 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18a.html). Außerhalb von `Land` liegen auch die Einordnung zum Gesamtumsatz ([§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)) und die Behandlung von Bauleistungen ([§ 13b Abs. 2 Nr. 4 und Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)).
+Die Regeln zur USt-IdNr. des Kunden, zu § 19 und § 13b UStG gehören nicht zu `Land`.
 
 ### apps/elster-helfer
 

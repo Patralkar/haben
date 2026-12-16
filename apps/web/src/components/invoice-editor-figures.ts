@@ -205,7 +205,7 @@ export function editorPayment(
     kind === "rechnung" && kleinunternehmerStand
       ? kleinunternehmerNachWechsel(kleinunternehmerStand, { belegdatum, leistungVon: serviceFrom || null, leistungBis: serviceTo || null })
       : undefined;
-  const taxIssues = editable ? outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer, kleinunternehmerAmLeistungstag, land.inland) : [];
+  const taxIssues = editable ? outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer, land.inland, kleinunternehmerAmLeistungstag) : [];
   return {
     lastschrift,
     alreadyPaid,

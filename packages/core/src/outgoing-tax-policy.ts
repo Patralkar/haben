@@ -1,6 +1,5 @@
 import { inEuVatArea, type TaxTreatment } from "./treatment.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
-import { LAND_DE } from "./laenderpaket.ts";
 import { vatTerritory } from "./vat-territories.ts";
 
 /**
@@ -23,8 +22,9 @@ export function outgoingTaxIssues(
   treatment: TaxTreatment,
   details: OutgoingTaxDetails | null | undefined,
   kleinunternehmer: boolean,
+  /** Ländercode des Inlands (`land.inland`) */
+  inland: string,
   kleinunternehmerAmLeistungstag?: boolean,
-  inland = LAND_DE.inland,
 ): string[] {
   if (treatment === "nicht_steuerbar") {
     return details?.assetDisposal

@@ -1,5 +1,4 @@
-import { LAND_DE } from "./laenderpaket.ts";
-import { landName } from "./laender.ts";
+import { sitzImInland } from "./laenderpaket.ts";
 import { TAX_RATES, type TaxRate } from "./invoice.ts";
 import type { BasisPoints } from "./money.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
@@ -229,7 +228,8 @@ export function treatmentIssues(
     /** Storno oder Korrektur: übernimmt die USt-IdNr. der festgeschriebenen Rechnung, die sich nicht mehr berichtigen lässt */
     correctsInvoice?: boolean;
   },
-  inland = LAND_DE.inland,
+  /** Ländercode des Inlands (`land.inland`) */
+  inland: string,
 ): string[] {
   const issues: string[] = [];
   // Die Auswahl je Position (19, 7, 0 %) begrenzt schon das Schema der Position; hier nur der feste Satz der Behandlung
@@ -294,8 +294,7 @@ export function treatmentIssues(
   const actualForeignPlace =
     place?.noForeignVat && /^[A-Z]{2}$/.test(place.country) && (!inEuVatArea(place.country) || vatTerritory(place.country, place.postalCode));
   if (treatment === "drittland" && country === inland && !territory && !actualForeignPlace) {
-    const sitz = inland === LAND_DE.inland ? "in Deutschland" : `im Inland (${landName(inland)})`;
-    issues.push(`Der Kunde sitzt ${sitz}; die Leistung ist im Inland steuerbar`);
+    issues.push(`Der Kunde sitzt ${sitzImInland(inland)}; die Leistung ist im Inland steuerbar`);
   }
   const beispiel = befreiungBeispiel(treatment);
   if (beispiel && !input.exemptionReason?.trim()) {

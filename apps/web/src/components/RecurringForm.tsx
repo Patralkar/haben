@@ -304,7 +304,7 @@ function recurringScheduleState(v: FormState, lines: LineState[], kleinunternehm
   const validDate = isRecurringCalendarDate(v.nextDate);
   const schedule = recurrence && validDate ? invoiceRecurrenceSchedule(v.nextDate, recurrence, v.servicePeriod) : null;
   const fehler: Record<string, string | null> = {
-    ...recurringErrors(v, lines, outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer, undefined, land.inland), taxNote),
+    ...recurringErrors(v, lines, outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer, land.inland), taxNote),
     recurrence:
       recurrence === null
         ? "Abstand muss eine ganze Zahl ab 1 sein, die in den Kalender passt."

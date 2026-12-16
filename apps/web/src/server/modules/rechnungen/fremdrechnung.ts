@@ -121,13 +121,13 @@ async function assertAdoptable(
       input.taxTreatment,
       input.taxDetails,
       company.kleinunternehmer,
+      land.inland,
       await kleinunternehmerAmLeistungstag(
         company,
         input.taxTreatment,
         leistungsdatum({ belegdatum: input.issueDate, leistungVon: input.serviceFrom, leistungBis: input.serviceTo }),
         tx,
       ),
-      land.inland,
     ),
     ...treatmentIssues(
       input.taxTreatment,

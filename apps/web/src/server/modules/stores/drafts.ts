@@ -1,4 +1,4 @@
-import { formatEuro, formatRateMonth, inEuVatArea, LAND_DE, landName, vatTerritory, type TaxTreatment } from "@haben/core";
+import { formatEuro, formatRateMonth, inEuVatArea, sitzImInland, vatTerritory, type TaxTreatment } from "@haben/core";
 import { land } from "../../../lib/land.ts";
 import type { StoreSettlement } from "@haben/import";
 import { eq } from "drizzle-orm";
@@ -74,8 +74,7 @@ export async function createSettlementDrafts(actor: string, store: Store, settle
     .where(eq(schema.contacts.id, contactId));
   const treatment = contact ? storeTreatment(contact.land, contact.plz) : null;
   if (!contact || !treatment) {
-    const sitz = land.inland === LAND_DE.inland ? "in Deutschland" : `im Inland (${landName(land.inland)})`;
-    outcome.messages.push(`Rechnungsentwürfe an ${label}: Der gewählte Kontakt fehlt oder sitzt ${sitz}.`);
+    outcome.messages.push(`Rechnungsentwürfe an ${label}: Der gewählte Kontakt fehlt oder sitzt ${sitzImInland(land.inland)}.`);
     return outcome;
   }
   if ((await loadCompany()).kleinunternehmer) {

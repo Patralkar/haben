@@ -69,7 +69,7 @@ export async function quoteIssues(id: string): Promise<string[]> {
   const { quote, lines, contact } = data;
   const company = await loadCompany();
   const issues = sellerIssues(company).map((issue) => `Firmendaten: ${issue}`);
-  issues.push(...outgoingTaxIssues(quote.taxTreatment, quote.taxDetails, company.kleinunternehmer, undefined, land.inland));
+  issues.push(...outgoingTaxIssues(quote.taxTreatment, quote.taxDetails, company.kleinunternehmer, land.inland));
   issues.push(
     ...treatmentIssues(
       quote.taxTreatment,

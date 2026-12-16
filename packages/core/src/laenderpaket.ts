@@ -1,4 +1,5 @@
 import { type KilometergeldAnbieter, kilometergeldDE } from "./kilometergeld.ts";
+import { landName } from "./laender.ts";
 import { eigeneUstIdFehler, formatiereUstId } from "./zm.ts";
 
 /**
@@ -41,3 +42,8 @@ export const LAND_DE: Land = {
     fehler: eigeneUstIdFehler,
   },
 };
+
+/** Wo ein Kunde im Inland sitzt, für Meldungen: „in Deutschland“, sonst „im Inland (Österreich)“ */
+export function sitzImInland(inland: string): string {
+  return inland === LAND_DE.inland ? "in Deutschland" : `im Inland (${landName(inland)})`;
+}

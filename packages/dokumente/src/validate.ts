@@ -1,4 +1,4 @@
-import { LAND_DE, treatmentIssues } from "@haben/core";
+import { treatmentIssues } from "@haben/core";
 import { COUNTRY_CODES, CURRENCY_CODES, UNIT_CODES } from "@speicherstadt/einvoice/code-lists";
 import { unitCodeOf } from "./einheit-code.ts";
 import { isCreditNote, paidInvoicePayment } from "./format.ts";
@@ -8,9 +8,9 @@ const blank = (value: string | undefined) => !value?.trim();
 
 /**
  * Fehlende Angaben für das gewählte Format, als deutsche Meldungen.
- * Leer heißt: PDF und XML lassen sich erzeugen.
+ * Leer heißt: PDF und XML lassen sich erzeugen. Inland ist das Land des Ausstellers (BT-40).
  */
-export function validateForFormat(doc: InvoiceDocument, inland = LAND_DE.inland): string[] {
+export function validateForFormat(doc: InvoiceDocument): string[] {
   const { seller, buyer } = doc;
   const problems: string[] = [];
   const xrechnung = doc.format !== "zugferd";
@@ -57,7 +57,7 @@ export function validateForFormat(doc: InvoiceDocument, inland = LAND_DE.inland)
         exemptionReason: doc.exemptionReason,
         correctsInvoice: isCreditNote(doc),
       },
-      inland,
+      seller.land,
     ),
   );
 
