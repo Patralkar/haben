@@ -222,6 +222,7 @@ function RecurringLinesCard(props: {
   const { v, set } = props;
   return (
     <LinesCard
+      duplizieren
       lines={props.lines}
       setLines={props.setLines}
       parsed={props.parsed}
