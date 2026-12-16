@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { land } from "../lib/land.ts";
 import { ContactForm } from "./ContactForm.tsx";
-import { anschriftWerte } from "./DeliveryAddressFields.tsx";
+import { anschriftWerte, anschriftZeile } from "./DeliveryAddressFields.tsx";
 import { EMPTY_DETAILS, OutgoingTaxFields } from "./OutgoingTaxFields.tsx";
 import { postanschriftFehler } from "./firma/Stammdaten.tsx";
 import { firmaDaten } from "./firma/firma-daten.ts";
@@ -80,6 +80,12 @@ describe("Ländervorgaben in den Formularen", () => {
   it("nimmt die Vorgabe nur für eine neue Lieferanschrift", () => {
     expect(anschriftWerte(null).land).toBe("NL");
     expect(anschriftWerte({ land: "DE" }).land).toBe("DE");
+  });
+
+  it("nennt das Land in der Anschriftzeile nur außerhalb des Inlands", () => {
+    const anschrift = { strasse: "Voorbeeldstraat 3", plz: "1012 AB", ort: "Amsterdam" };
+    expect(anschriftZeile(anschriftWerte(anschrift))).toBe("Voorbeeldstraat 3, 1012 AB Amsterdam");
+    expect(anschriftZeile(anschriftWerte({ ...anschrift, land: "DE" }))).toContain("Deutschland");
   });
 
   it("prüft die Postanschrift mit der Firmen-PLZ-Regel des Landes", () => {

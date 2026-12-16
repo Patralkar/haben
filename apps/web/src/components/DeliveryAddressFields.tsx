@@ -106,7 +106,7 @@ export function deliveryErrors(value: DeliveryValues) {
 
 /** Eine Zeile wie im Briefkopf, ohne Empfänger: „Lagerweg 7, 80331 München, Deutschland“ */
 export function anschriftZeile(a: AnschriftWerte): string {
-  return [a.adresszusatz, a.strasse, `${a.plz} ${a.ort}`.trim(), a.land === "DE" ? "" : landName(a.land)].filter(Boolean).join(", ");
+  return [a.adresszusatz, a.strasse, `${a.plz} ${a.ort}`.trim(), a.land === land.inland ? "" : landName(a.land)].filter(Boolean).join(", ");
 }
 
 type FehlerSchluessel = keyof ReturnType<typeof anschriftFehler>;

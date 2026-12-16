@@ -54,7 +54,7 @@ export function dunningPdfData(doc: DunningDocument) {
     title,
     reference: `zur Rechnung ${doc.invoice.number} vom ${formatDate(doc.invoice.issueDate)}`,
     senderLine: senderLine(seller),
-    recipient: recipientLines(buyer),
+    recipient: recipientLines(buyer, seller.land),
     meta,
     salutation: "Sehr geehrte Damen und Herren,",
     intro: doc.intro.trim(),
